@@ -9,6 +9,10 @@
   with a CRT-filtered court, and you play until someone reaches five.
 </p>
 
+<p align="center">
+  <img src="Resources/Screenshot.png" width="288" alt="The RetroPong panel: a CRT-filtered Pong court with skin swatches and sound controls above it, and login, About, Quit and update controls below">
+</p>
+
 ## Install
 
 Download the latest zip from [Releases](https://github.com/goranimperator/imperator-retropong/releases),
@@ -164,7 +168,7 @@ from `git rev-list --count HEAD` and is never edited by hand.
 | `Sources/ImperatorRetroPong/GameScene.swift` | SpriteKit physics, AI, scoring, CRT effects |
 | `Sources/ImperatorRetroPong/GameConfig.swift` | Colours, skins, constants, pixel font |
 | `Sources/ImperatorRetroPong/SoundManager.swift` | Square-wave synthesis via AVAudioEngine |
-| `Resources/` | `Info.plist` and app icon |
+| `Resources/` | `Info.plist`, the app icon and the README screenshot |
 
 A SwiftPM executable with no dependencies. `LSUIElement` is true, so there is no
 Dock icon and no menu bar menu -- the status item is the entire interface. The
