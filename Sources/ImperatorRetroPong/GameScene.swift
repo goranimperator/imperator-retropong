@@ -31,6 +31,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     private var aiScore = 0
     private var currentBallSpeed = GameConfig.initialBallSpeed
     private var lastUpdateTime: TimeInterval = 0
+    private var needsBallReset = false
 
     private let minPaddleX = GameConfig.fieldMinX + GameConfig.paddleWidth / 2
     private let maxPaddleX = GameConfig.fieldMaxX - GameConfig.paddleWidth / 2
@@ -618,7 +619,9 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         SoundManager.shared.playScore()
 
         ball.physicsBody?.velocity = .zero
-        ball.position = CGPoint(x: GameConfig.sceneWidth / 2, y: GameConfig.sceneHeight / 2)
+        // Moving the ball here is lost: this runs inside the contact callback,
+        // and the physics step overwrites the position afterwards.
+        needsBallReset = true
 
         if goal.name == "bottomGoal" {
             aiScore += 1
@@ -639,6 +642,12 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
                 self?.launchBall()
             }]), withKey: "scoreWait")
         }
+    }
+
+    override func didSimulatePhysics() {
+        guard needsBallReset else { return }
+        needsBallReset = false
+        ball.position = CGPoint(x: GameConfig.sceneWidth / 2, y: GameConfig.sceneHeight / 2)
     }
 
     // MARK: - Update loop

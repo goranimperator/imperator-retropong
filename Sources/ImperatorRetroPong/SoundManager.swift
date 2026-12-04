@@ -28,9 +28,23 @@ class SoundManager {
         engine.connect(playerNode, to: engine.mainMixerNode, format: format)
     }
 
-    private func ensureRunning() {
-        guard !engine.isRunning else { return }
-        try? engine.start()
+    @discardableResult
+    private func ensureRunning() -> Bool {
+        guard !engine.isRunning else { return true }
+        do {
+            try engine.start()
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// Stops the engine so an idle app does not keep the Mac awake: a running
+    /// engine holds a PreventUserIdleSystemSleep assertion through coreaudiod.
+    /// The next sound starts it again.
+    func stop() {
+        playerNode.stop()
+        engine.stop()
     }
 
     func playPaddleHit() {
@@ -49,7 +63,9 @@ class SoundManager {
     }
 
     private func play(_ buffer: AVAudioPCMBuffer) {
-        ensureRunning()
+        // playerNode.play() on a stopped engine raises an Objective-C exception
+        // on older macOS, so a failed start means silence, not a crash.
+        guard ensureRunning() else { return }
         playerNode.stop()
         playerNode.scheduleBuffer(buffer, completionHandler: nil)
         playerNode.play()

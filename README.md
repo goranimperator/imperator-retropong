@@ -50,9 +50,10 @@ and no `NSUsage` keys.
 
 ## Use
 
-Click the menu bar icon to open the panel. The game starts as soon as it is
-visible and pauses the moment it closes, so nothing runs in the background.
-Escape closes it, and so does a click anywhere outside.
+Click the menu bar icon to open the panel, then click the court to start.
+Closing the panel ends the match, so the next open starts a fresh board at 0-0,
+and nothing is simulated while it is closed. Escape closes it, and so does a
+click anywhere outside.
 
 **Move the mouse** left and right over the court to drive the bottom paddle. The
 AI plays the top one. First to five points wins.
@@ -124,7 +125,7 @@ stamps the real SDK at link time instead, so the minimum stays low and the
 controls stay current:
 
 ```bash
-otool -l "build/Imperator RetroPong.app/Contents/MacOS/ImperatorRetroPong" | awk '/LC_BUILD_VERSION/,/^$/'
+otool -l "build/Imperator RetroPong.app/Contents/MacOS/ImperatorRetroPong" | grep -A4 LC_BUILD_VERSION
 ```
 
 That should report `minos 13.0` and an `sdk` equal to the installed SDK, which

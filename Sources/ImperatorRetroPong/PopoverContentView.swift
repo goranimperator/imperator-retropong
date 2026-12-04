@@ -118,6 +118,9 @@ struct SkinSwatch: View {
         .animation(.easeInOut(duration: 0.15), value: isHovered)
         .animation(.easeInOut(duration: 0.15), value: isSelected)
         .onHover { isHovered = $0 }
+        .help(skin.rawValue)
+        .accessibilityLabel(skin.rawValue)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -186,6 +189,9 @@ class GameHostView: NSView {
     }
 
     private func handleEvent(_ event: NSEvent) {
+        // A local monitor sees events for every window of the app, and the
+        // coordinates of a click in another window (About) mean nothing here.
+        guard event.window === window else { return }
         let locationInWindow = event.locationInWindow
         let locationInView = skView.convert(locationInWindow, from: nil)
         guard skView.bounds.contains(locationInView) else { return }
@@ -352,6 +358,9 @@ struct SoundButton: View {
         .animation(.easeInOut(duration: 0.2), value: isHovered)
         .animation(.easeInOut(duration: 0.15), value: isEnabled)
         .onHover { isHovered = $0 }
+        .help("Sound")
+        .accessibilityLabel("Sound")
+        .accessibilityValue(isEnabled ? "On" : "Off")
     }
 
     private static let svgOn = """
@@ -394,6 +403,8 @@ struct ResetButton: View {
         .opacity(isHovered ? 1.0 : 0.45)
         .animation(.easeInOut(duration: 0.2), value: isHovered)
         .onHover { isHovered = $0 }
+        .help("Reset")
+        .accessibilityLabel("Reset")
     }
 
     private static let svg = """

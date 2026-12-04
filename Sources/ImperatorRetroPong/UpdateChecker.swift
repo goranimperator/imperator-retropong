@@ -40,11 +40,14 @@ final class UpdateChecker: NSObject, ObservableObject {
 
     @Published private(set) var status: Status = .idle
 
+    /// The newest release this app knows to be out, kept apart from `status`.
+    /// A later check passes through `.checking` and can end in `.failed`, and
+    /// neither says the update went away; only an up-to-date answer does. It is
+    /// stored, so a relaunch inside the 24-hour window still shows the row.
+    @Published private(set) var knownRelease: Release?
+
     /// The newer release, if there is one. Drives the row above the footer.
-    var available: Release? {
-        if case .available(let release) = status { return release }
-        return nil
-    }
+    var available: Release? { knownRelease }
 
     // The three lines that differ per app. `repoSlug` is the name GitHub uses,
     // checked with `gh api repos/goranimperator/imperator-retropong --jq .full_name`.
@@ -55,6 +58,8 @@ final class UpdateChecker: NSObject, ObservableObject {
     static let enabledKey = "checkForUpdates"
     private static let lastCheckKey = "lastUpdateCheck"
     private static let notifiedKey = "notifiedUpdateVersion"
+    private static let knownVersionKey = "knownUpdateVersion"
+    private static let knownPageKey = "knownUpdatePage"
     private static let interval: TimeInterval = 24 * 60 * 60
     private static let latestURL = URL(string: "https://api.github.com/repos/\(repoSlug)/releases/latest")!
 
@@ -72,6 +77,7 @@ final class UpdateChecker: NSObject, ObservableObject {
 
     func start() {
         UNUserNotificationCenter.current().delegate = self
+        restoreKnownRelease()
         // An hourly tick that only checks once a day has passed, so a Mac that
         // slept through the 24-hour mark still checks soon after it wakes, and
         // a failed check is retried within the hour.
@@ -113,14 +119,38 @@ final class UpdateChecker: NSObject, ObservableObject {
             let version = latest.tagName.hasPrefix("v") ? String(latest.tagName.dropFirst()) : latest.tagName
             guard Self.isNewer(version, than: Self.currentVersion) else {
                 status = .upToDate
+                setKnownRelease(nil)
                 return
             }
             let release = Release(version: version, page: latest.htmlURL)
+            setKnownRelease(release)
             status = .available(release)
             await notifyOnce(release)
         } catch {
             status = .failed
         }
+    }
+
+    private func setKnownRelease(_ release: Release?) {
+        knownRelease = release
+        let defaults = UserDefaults.standard
+        defaults.set(release?.version, forKey: Self.knownVersionKey)
+        defaults.set(release?.page.absoluteString, forKey: Self.knownPageKey)
+    }
+
+    /// Brings back the release a previous run found, unless the app has since
+    /// caught up with it. The page comes from storage, so it goes through the
+    /// same github.com check as any other link before it is shown.
+    private func restoreKnownRelease() {
+        let defaults = UserDefaults.standard
+        guard let version = defaults.string(forKey: Self.knownVersionKey),
+              let page = defaults.string(forKey: Self.knownPageKey).flatMap(URL.init(string:)),
+              page.scheme == "https", page.host == "github.com",
+              Self.isNewer(version, than: Self.currentVersion) else {
+            setKnownRelease(nil)
+            return
+        }
+        knownRelease = Release(version: version, page: page)
     }
 
     /// Opens a release page, and only a GitHub page over HTTPS: the link comes

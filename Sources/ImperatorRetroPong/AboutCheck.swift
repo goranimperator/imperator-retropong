@@ -19,6 +19,10 @@ enum AboutCheck {
         let expect = { (ok: Bool, message: String) in if !ok { failures.append(message) } }
 
         let panel = AboutPanelController.makePanel()
+        // The window only settles after a layout pass. Measured straight after
+        // makePanel() the size reads 260 even when a later pass shrinks it, so
+        // the check lets the run loop turn once before it measures.
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         let content = panel.contentRect(forFrameRect: panel.frame)
         print("panel \(Int(content.width))x\(Int(content.height))")
 

@@ -26,8 +26,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // that grew on its own would grow from its bottom-left corner, up into
         // the menu bar. Deferred a turn because @Published reports the change
         // before the property holds it.
-        updateStatusObserver = UpdateChecker.shared.$status
-            .removeDuplicates()
+        updateStatusObserver = UpdateChecker.shared.objectWillChange
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.refitPanel() }
     }
@@ -42,6 +41,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem.button else { return }
 
         button.image = StatusItemIcon.make()
+        button.toolTip = "Imperator RetroPong"
+        button.setAccessibilityLabel("Imperator RetroPong")
 
         button.target = self
         button.action = #selector(togglePopover)
@@ -62,8 +63,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// not by unpausing the view, and not by detaching and reattaching the
     /// content. All three were measured. `NSPopover` never hit this because it
     /// built a window per show; this panel has to do the same. The cost is that
-    /// the board resets when the panel is reopened, which it already did on
-    /// every close by pausing.
+    /// the board resets when the panel is reopened.
     private func showPopover() {
         guard let button = statusItem.button else { return }
 
@@ -92,6 +92,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         panel.show(from: button)
         panel.makeKey()
+        // The button un-highlights on mouse-up. One turn later it stays pressed
+        // for as long as the panel is up, the way the system's panels do.
+        DispatchQueue.main.async { [weak self] in
+            if self?.panel?.isShown == true { button.highlight(true) }
+        }
     }
 
     private func closePopover() {
@@ -102,6 +107,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// builds both again rather than reusing a view that will not draw.
     private func releasePanel() {
         gameScene?.isPaused = true
+        SoundManager.shared.stop()
+        statusItem.button?.highlight(false)
         panel = nil
         gameScene = nil
     }

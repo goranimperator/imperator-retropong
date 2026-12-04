@@ -37,6 +37,8 @@ final class MenuBarPanel: NSPanel {
     private let container = NSVisualEffectView()
     private var clickMonitor: Any?
     private var keyMonitor: Any?
+    private var localClickMonitor: Any?
+    private var resignObserver: NSObjectProtocol?
     /// The menu bar button this panel hangs off, so a click on it is left to the
     /// button's own action instead of being treated as a click outside.
     private weak var anchor: NSStatusBarButton?
@@ -203,13 +205,39 @@ final class MenuBarPanel: NSPanel {
             self.close()
             return nil
         }
+        // The global monitor above never sees a click that lands in one of this
+        // app's own windows (About, the colour wheel), so a click there left the
+        // panel up. The status item's window is exempt for the same reason as
+        // above: its action is the toggle.
+        localClickMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown]
+        ) { [weak self] event in
+            guard let self, self.isVisible, self.attachedSheet == nil,
+                  let window = event.window, window !== self,
+                  window !== self.anchor?.window,
+                  self.shouldCloseOnOutsideClick() else { return event }
+            self.close()
+            return event
+        }
+        // Cmd-Tab, Spotlight, a hot corner and Mission Control move focus
+        // without any mouse-down, so none of the monitors see them.
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didResignActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            guard let self, self.isVisible, self.shouldCloseOnOutsideClick() else { return }
+            self.close()
+        }
     }
 
     private func stopMonitoring() {
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        if let localClickMonitor { NSEvent.removeMonitor(localClickMonitor) }
+        if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
         clickMonitor = nil
         keyMonitor = nil
+        localClickMonitor = nil
+        resignObserver = nil
     }
 
     // A borderless panel refuses key status by default, which would leave the

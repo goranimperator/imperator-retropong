@@ -10,7 +10,7 @@ BUILD_NUMBER = $(shell git rev-list --count HEAD)
 # with the SDK it compiled against, so a plain `swift build` ships macOS 13 era
 # controls on macOS 27. Stamping it here keeps the macOS 13 minimum and still
 # gets the current controls. Verify with:
-#   otool -l <binary> | awk '/LC_BUILD_VERSION/,/^$$/'
+#   otool -l <binary> | grep -A4 LC_BUILD_VERSION
 MIN_MACOS   = 13.0
 SDK_VERSION = $(shell xcrun --sdk macosx --show-sdk-version)
 SDK_STAMP   = -Xlinker -platform_version -Xlinker macos \
@@ -70,9 +70,16 @@ dist: check-version build
 # Bump version, commit, tag, push, publish the GitHub release with the zip attached.
 release: check-version
 	@git diff --quiet && git diff --cached --quiet || { echo "Working tree dirty -- commit first."; exit 1; }
+	@echo "$(VERSION)" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' || { echo "VERSION must be x.y.z, no leading v."; exit 1; }
+	@git fetch --tags --quiet origin
+	@if git rev-parse -q --verify "refs/tags/v$(VERSION)" >/dev/null; then echo "Tag v$(VERSION) already exists."; exit 1; fi
+	@newest=$$(git tag -l 'v*' | sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -1); \
+	  if [ -n "$$newest" ] && [ "$$(printf '%s\n%s\n' "$$newest" "$(VERSION)" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)" != "$(VERSION)" ]; then \
+	    echo "VERSION $(VERSION) is not newer than $$newest."; exit 1; fi
+	@gh auth status >/dev/null 2>&1 || { echo "gh is not signed in: run gh auth login."; exit 1; }
+	$(MAKE) dist VERSION=$(VERSION)
 	/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $(VERSION)" Resources/Info.plist
 	/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(BUILD_NUMBER)" Resources/Info.plist
-	$(MAKE) dist VERSION=$(VERSION)
 	git add Resources/Info.plist
 	git commit -m "Release v$(VERSION)"
 	git tag -a v$(VERSION) -m "$(APP_NAME) $(VERSION)"

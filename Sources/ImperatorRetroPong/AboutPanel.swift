@@ -42,7 +42,13 @@ enum AboutPanelController {
         // here copies the system's job and reads as a different material next
         // to real windows.
         panel.appearance = NSAppearance(named: .darkAqua)
-        panel.contentViewController = NSHostingController(rootView: AboutView())
+        // The controller's default sizing pins the window's content min and max
+        // to the SwiftUI fitting size after the first layout pass, which counts
+        // the 32pt title-bar inset and shrank the panel from 260 to 247. The
+        // size below is the brandbook's, so the controller must not set it.
+        let hosting = NSHostingController(rootView: AboutView())
+        hosting.sizingOptions = []
+        panel.contentViewController = hosting
         // Setting contentViewController resizes the window to the hosted view's
         // fitting size, and a SwiftUI view that has not laid out yet reports
         // zero. Without this the panel comes up 0x0 and the contentRect in the
@@ -98,7 +104,7 @@ struct AboutView: View {
     /// Brandbook 10.4: the end year is stamped at launch, because a plist
     /// cannot hold a value that moves. The licence is named because this repo
     /// ships under MIT, not "all rights reserved".
-    static func copyrightText(year: Int = Calendar.current.component(.year, from: Date())) -> String {
+    static func copyrightText(year: Int = Calendar(identifier: .gregorian).component(.year, from: Date())) -> String {
         "© 1986-\(year) Goran Imperator · MIT License"
     }
 

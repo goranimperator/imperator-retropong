@@ -104,7 +104,7 @@ work around it.
 Verify after any build that touches the manifest or the Makefile:
 
 ```bash
-otool -l "build/Imperator RetroPong.app/Contents/MacOS/ImperatorRetroPong" | awk '/LC_BUILD_VERSION/,/^$/'
+otool -l "build/Imperator RetroPong.app/Contents/MacOS/ImperatorRetroPong" | grep -A4 LC_BUILD_VERSION
 ```
 
 `minos 13.0` with `sdk` equal to the installed SDK is correct; check it against
@@ -121,13 +121,13 @@ make dist VERSION=x.y.z
 make release VERSION=x.y.z
 ```
 
-`dist` is safe — it touches nothing in git or on the remote. `release` bumps
+`dist` is safe - it touches nothing in git or on the remote. `release` bumps
 `Info.plist`, commits, tags, pushes, and publishes a **GitHub** release with the
 zip attached. The remote is `goranimperator/imperator-retropong` on GitHub.
 
 Signing uses the self-signed `Imperator Dev` identity, not ad-hoc. The app
 registers a login item via `SMAppService`, and that registration is keyed to the
-bundle's designated requirement — ad-hoc mints a new cdhash per build, so every
+bundle's designated requirement - ad-hoc mints a new cdhash per build, so every
 update would read as a different app and drop the login item.
 
 `CFBundleShortVersionString` is bumped by the release target and
@@ -147,25 +147,25 @@ launches a second copy of the app with a second menu bar icon.
 **Rendering stack**: The game itself is a SpriteKit `GameScene` rendered inside `PopoverContentView` via `GameSKView` (NSViewRepresentable wrapping `GameHostView`). Mouse input is captured via `NSEvent.addLocalMonitorForEvents` in `GameHostView` and forwarded to the scene.
 
 **Key files**:
-- `AppDelegate.swift` — status bar icon, panel lifecycle, dark mode + accent color setup
-- `MenuBarPanel.swift` — the menu bar surface: borderless `NSPanel`, its corner, placement under the status item, click-outside and Escape dismissal
-- `StatusItemIcon.swift` — the menu bar glyph, one factory shared by the status item (18pt) and the panel header (16pt)
-- `PopoverContentView.swift` — SwiftUI layout (header/game/footer), all UI components (`HoverButton`, `LaunchAtLoginToggle`, `SkinSwatch`, `SoundButton`, `ResetButton`), and View extensions
-- `GameScene.swift` — SpriteKit game logic (physics, AI paddle, scoring, CRT visual effects)
-- `GameConfig.swift` — `AppColors` enum, `Skin` enum (color themes), all game constants (field dimensions, physics categories, pixel font patterns)
-- `SoundManager.swift` — singleton, procedurally generates square-wave sounds via AVAudioEngine
-- `AboutPanel.swift` — About panel (`NSPanel`, 300x260) and its SwiftUI view, built the same way as imperator-widget-clock's
-- `AboutCheck.swift` — `--about-check`, which builds the real panel and measures it against brandbook section 10
+- `AppDelegate.swift` - status bar icon, panel lifecycle, dark mode + accent color setup
+- `MenuBarPanel.swift` - the menu bar surface: borderless `NSPanel`, its corner, placement under the status item, click-outside and Escape dismissal
+- `StatusItemIcon.swift` - the menu bar glyph, one factory shared by the status item (18pt) and the panel header (16pt)
+- `PopoverContentView.swift` - SwiftUI layout (header/game/footer), all UI components (`HoverButton`, `LaunchAtLoginToggle`, `SkinSwatch`, `SoundButton`, `ResetButton`), and View extensions
+- `GameScene.swift` - SpriteKit game logic (physics, AI paddle, scoring, CRT visual effects)
+- `GameConfig.swift` - `AppColors` enum, `Skin` enum (color themes), all game constants (field dimensions, physics categories, pixel font patterns)
+- `SoundManager.swift` - singleton, procedurally generates square-wave sounds via AVAudioEngine
+- `AboutPanel.swift` - About panel (`NSPanel`, 300x260) and its SwiftUI view, built the same way as imperator-widget-clock's
+- `AboutCheck.swift` - `--about-check`, which builds the real panel and measures it against brandbook section 10
 - `UpdateChecker.swift` - the daily update check against GitHub Releases, the app's only network traffic; see Update checker above
 - `UpdateCheck.swift` - `--update-check`, the version comparison against its test cases
 - `AppMain.swift` - `@main` entry point, `.accessory` policy, the `--about-check` and `--update-check` flags, and the guard that stops an unknown flag from launching a second copy
 
-**CRT effects** (in `GameScene`): scanlines, RGB subpixel grid, flicker, VHS tracking band, noise overlay, and periodic screen jitter — all layered via SpriteKit nodes on a `crtLayer` at zPosition 100.
+**CRT effects** (in `GameScene`): scanlines, RGB subpixel grid, flicker, VHS tracking band, noise overlay, and periodic screen jitter - all layered via SpriteKit nodes on a `crtLayer` at zPosition 100.
 
 ## Brand Book
 
 This app follows the Imperator brand book (`~/Code/imperator/imperator-apps-brandbook/BRANDBOOK.md`). Key requirements:
-- `AppColors.brand` (`#A01818`) for all accent colors — never use bare `Color.accentColor`
+- `AppColors.brand` (`#A01818`) for all accent colors - never use bare `Color.accentColor`
 - Dark mode forced via `NSApp.appearance = NSAppearance(named: .darkAqua)`
 - Accent override via `UserDefaults.standard.set(0, forKey: "AppleAccentColor")`
 - Panel width exception: 280pt (game-specific, not standard 340pt)
@@ -218,4 +218,4 @@ This app follows the Imperator brand book (`~/Code/imperator/imperator-apps-bran
 
 ## SPM Notes
 
-Since this is an SPM project (not Xcode), asset catalogs don't compile. The menu bar glyph is drawn in code by `StatusItemIcon.make(size:)`, at 18pt for the status item and 16pt for the panel header; `AppDelegate.setupStatusItem()` only assigns it. AccentColor.colorset is not applicable — accent is overridden via UserDefaults only.
+Since this is an SPM project (not Xcode), asset catalogs don't compile. The menu bar glyph is drawn in code by `StatusItemIcon.make(size:)`, at 18pt for the status item and 16pt for the panel header; `AppDelegate.setupStatusItem()` only assigns it. AccentColor.colorset is not applicable - accent is overridden via UserDefaults only.
