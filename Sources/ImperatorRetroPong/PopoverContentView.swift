@@ -137,7 +137,6 @@ struct GameSKView: NSViewRepresentable {
 class GameHostView: NSView {
     private let skView: SKView
     private let gameScene: GameScene
-    private var trackingArea: NSTrackingArea?
     private var localMonitor: Any?
 
     init(gameScene: GameScene) {
@@ -263,7 +262,7 @@ struct UpdateCheckRow: View {
                     Text("Check for updates")
                         .font(.caption)
                         .fixedSize()
-                    Toggle("", isOn: $checkForUpdates)
+                    Toggle("Check for updates", isOn: $checkForUpdates)
                         .toggleStyle(.switch)
                         .scaleEffect(0.55)
                         .tint(AppColors.brand)
@@ -315,7 +314,7 @@ struct LaunchAtLoginToggle: View {
         HStack(spacing: 6) {
             Text("Open at Login")
                 .font(.caption)
-            Toggle("", isOn: $isEnabled)
+            Toggle("Open at Login", isOn: $isEnabled)
                 .toggleStyle(.switch)
                 .scaleEffect(0.55)
                 .tint(AppColors.brand)

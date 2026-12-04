@@ -24,9 +24,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // panel's height comes from its content, so show it again to refit it
         // and pin its top edge back under the menu bar. A borderless window
         // that grew on its own would grow from its bottom-left corner, up into
-        // the menu bar. Deferred a turn because @Published reports the change
+        // the menu bar. Only the row changes the height, so only a change of the
+        // known release refits: a check passing through .checking leaves the
+        // panel alone. Deferred a turn because @Published reports the change
         // before the property holds it.
-        updateStatusObserver = UpdateChecker.shared.objectWillChange
+        updateStatusObserver = UpdateChecker.shared.$knownRelease
+            .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.refitPanel() }
     }

@@ -161,10 +161,16 @@ final class UpdateChecker: NSObject, ObservableObject {
     }
 
     /// Numeric comparison, component by component, so 1.0.10 is newer than
-    /// 1.0.9. A missing component counts as 0.
+    /// 1.0.9. A missing component counts as 0. A suffix after `-` or `+` is
+    /// dropped (`1.2.0-rc1` reads as 1.2.0), and a tag that still has a
+    /// non-numeric component is not an update: it is not a version we can order.
     nonisolated static func isNewer(_ candidate: String, than current: String) -> Bool {
-        let a = candidate.split(separator: ".").map { Int($0) ?? 0 }
-        let b = current.split(separator: ".").map { Int($0) ?? 0 }
+        func parts(_ text: String) -> [Int]? {
+            let core = text.split(whereSeparator: { $0 == "-" || $0 == "+" }).first.map(String.init) ?? text
+            let numbers = core.split(separator: ".", omittingEmptySubsequences: false).map { Int($0) }
+            return numbers.contains(where: { $0 == nil }) ? nil : numbers.compactMap { $0 }
+        }
+        guard let a = parts(candidate), let b = parts(current) else { return false }
         for index in 0..<max(a.count, b.count) {
             let x = index < a.count ? a[index] : 0
             let y = index < b.count ? b[index] : 0
@@ -177,6 +183,9 @@ final class UpdateChecker: NSObject, ObservableObject {
     /// there is something to say.
     private func notifyOnce(_ release: Release) async {
         guard UserDefaults.standard.string(forKey: Self.notifiedKey) != release.version else { return }
+        // Recorded before the question, whatever the answer: a denied permission
+        // would otherwise ask again on every daily check for the same release.
+        UserDefaults.standard.set(release.version, forKey: Self.notifiedKey)
         let center = UNUserNotificationCenter.current()
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { return }
@@ -187,7 +196,6 @@ final class UpdateChecker: NSObject, ObservableObject {
         content.userInfo = ["url": release.page.absoluteString]
         let request = UNNotificationRequest(identifier: "update-\(release.version)", content: content, trigger: nil)
         try? await center.add(request)
-        UserDefaults.standard.set(release.version, forKey: Self.notifiedKey)
     }
 }
 

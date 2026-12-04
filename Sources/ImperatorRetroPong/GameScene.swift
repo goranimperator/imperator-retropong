@@ -22,6 +22,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     private var crtLayer: SKNode!
     private var scanlineOverlay: SKSpriteNode!
     private var flickerOverlay: SKSpriteNode!
+    private var glitchFlash: SKSpriteNode!
     private var trackingBand: SKSpriteNode!
     private var noiseOverlay: SKSpriteNode!
 
@@ -111,6 +112,15 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         flickerOverlay.blendMode = .alpha
         crtLayer.addChild(flickerOverlay)
 
+        // The periodic glitch brightens this node, not the flicker overlay: the
+        // flicker runs a repeating fade on that one and overwrites any value
+        // set on it within a step.
+        glitchFlash = SKSpriteNode(color: NSColor(white: 0.07, alpha: 1), size: CGSize(width: w, height: h))
+        glitchFlash.anchorPoint = CGPoint(x: 0, y: 0)
+        glitchFlash.position = .zero
+        glitchFlash.alpha = 0
+        crtLayer.addChild(glitchFlash)
+
         var actions: [SKAction] = []
         let opacities: [CGFloat] = [
             0.28, 0.35, 0.24, 0.91, 0.18, 0.84, 0.66, 0.68, 0.27, 0.85,
@@ -181,9 +191,9 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         ])
 
         let brighten = SKAction.sequence([
-            SKAction.run { [weak self] in self?.flickerOverlay?.alpha = 0.25 },
+            SKAction.run { [weak self] in self?.glitchFlash?.alpha = 0.25 },
             SKAction.wait(forDuration: dur),
-            SKAction.run { [weak self] in self?.flickerOverlay?.alpha = 0.04 },
+            SKAction.run { [weak self] in self?.glitchFlash?.alpha = 0 },
         ])
 
         let scanShift = SKAction.sequence([

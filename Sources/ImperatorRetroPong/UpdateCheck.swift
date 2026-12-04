@@ -25,6 +25,9 @@ enum UpdateCheck {
             ("1.1", "1.0.9", true),
             ("1.0", "1.0.0", false),
             ("2.0.0", "1.9.9", true),
+            ("1.2.0-rc1", "1.2.0", false),
+            ("1.2.1-rc1", "1.2.0", true),
+            ("1.x.3", "1.0.0", false),
         ]
         for (candidate, current, newer) in cases {
             let answer = UpdateChecker.isNewer(candidate, than: current)

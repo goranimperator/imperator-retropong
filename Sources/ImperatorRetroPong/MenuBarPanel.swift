@@ -85,6 +85,9 @@ final class MenuBarPanel: NSPanel {
         // back until the app is restarted. Dismissal is the click monitor's
         // job below, which routes through close() and keeps the state honest.
         hidesOnDeactivate = false
+        // The owner drops its only reference on close. A window that releases
+        // itself when closed would be released twice.
+        isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         backgroundColor = .clear
         isOpaque = false
@@ -144,6 +147,8 @@ final class MenuBarPanel: NSPanel {
 
         let height = contentHeight?() ?? host.fittingSize.height
         setContentSize(NSSize(width: frame.width, height: height))
+        // A resize leaves the old shadow behind on a window that has one.
+        invalidateShadow()
 
         let buttonFrame = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
         let screen = buttonWindow.screen ?? NSScreen.main
