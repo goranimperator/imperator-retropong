@@ -44,7 +44,7 @@ and no `NSUsage` keys.
 
 | What | When | Details |
 |------|------|---------|
-| **Network** | One request a day | The update check: one `GET` a day to `api.github.com/repos/goranimperator/imperator-retropong/releases/latest`. It sends nothing but the app's name and version as the User-Agent GitHub requires. No telemetry, no analytics, nothing about you. Turn it off with **Check for updates** in the panel footer. |
+| **Network** | One request a day | The update check: one `GET` a day to `api.github.com/repos/goranimperator/imperator-retropong/releases/latest`. It sends nothing but the app's name and version as the User-Agent GitHub requires. No telemetry, no analytics, nothing about you. Turn it off with **Check for updates** in the UPDATES section of the panel. |
 | **Notifications** | Only when an update is found | The first time the check finds a newer release, macOS asks whether the app may notify you. Allow it and you get one notification per new version. Deny it and the row in the panel still shows. |
 | **Open at Login** | When you turn it on | The toggle in the panel footer calls `SMAppService.mainApp.register()`, which adds the app to Login Items in System Settings. macOS may show a notification the first time. Turning the toggle off unregisters it. |
 
@@ -73,14 +73,20 @@ The footer holds the rest:
 | Open at Login | Register or unregister the app as a login item |
 | About | Open a panel with version, copyright and the website link. Escape closes it |
 | Quit | Quit the app |
+
+The **UPDATES** section sits above the footer, collapsed:
+
+| Control | What it does |
+|---------|--------------|
 | Check for updates | Turn the daily update check on or off. On by default |
 | Check Now | Check for a newer release right away, even with the switch off |
+| Download | Appears when a newer release is out and opens its release page |
 
 **Updates.** Once a day the app asks GitHub whether a newer release is out. When
-one is, a row appears above the footer with a **Download** button, and macOS
-shows one notification for that version. Both open the release page; nothing
-installs by itself. The line under **Check Now** shows the last result. A
-downloaded update meets Gatekeeper exactly like the first install, so click
+one is, the UPDATES title turns red, the section opens by itself, and macOS shows
+one notification for that version. **Download** and the notification both open the
+release page; nothing installs by itself. The line under the switch shows the
+last result. A downloaded update meets Gatekeeper exactly like the first install, so click
 **Done** on the warning and run the `xattr` command from Install again.
 
 The ball speeds up on every paddle hit, from 280 up to a ceiling of 550. Sound is

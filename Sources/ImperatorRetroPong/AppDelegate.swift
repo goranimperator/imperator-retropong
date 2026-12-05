@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import SpriteKit
 import SwiftUI
 
@@ -8,7 +7,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var panel: MenuBarPanel?
     private var gameScene: GameScene?
-    private var updateStatusObserver: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.appearance = NSAppearance(named: .darkAqua)
@@ -18,22 +16,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         setupStatusItem()
 
         UpdateChecker.shared.start()
-        // The update row above the footer appears and disappears with the
-        // check's result, and that can happen while the panel is up: Check Now
-        // finds a release, or the launch check lands after the first open. The
-        // panel's height comes from its content, so show it again to refit it
-        // and pin its top edge back under the menu bar. A borderless window
-        // that grew on its own would grow from its bottom-left corner, up into
-        // the menu bar. Only the row changes the height, so only a change of the
-        // known release refits: a check passing through .checking leaves the
-        // panel alone. Deferred a turn because @Published reports the change
-        // before the property holds it.
-        updateStatusObserver = UpdateChecker.shared.$knownRelease
-            .removeDuplicates()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.refitPanel() }
     }
 
+    /// The panel's height comes from its content, so when the content changes
+    /// (the UPDATES accordion opens or closes) show it again to refit it and pin
+    /// its top edge back under the menu bar. A borderless window that grew on
+    /// its own would grow from its bottom-left corner, up into the menu bar.
     private func refitPanel() {
         guard let panel, panel.isShown, let button = statusItem.button else { return }
         panel.show(from: button)
@@ -80,7 +68,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.closePopover()
                 AboutPanelController.show()
             },
-            quitAction: { NSApplication.shared.terminate(nil) }
+            quitAction: { NSApplication.shared.terminate(nil) },
+            layoutChanged: { [weak self] in self?.refitPanel() }
         )
         // No contentHeight: the panel measures its content. The game view has a
         // fixed frame in PopoverContentView, so the fitting size is exact, and it

@@ -37,7 +37,8 @@ enum Skin: String, CaseIterable {
 }
 
 enum GameConfig {
-    static let sceneWidth: CGFloat = 280
+    // The court is 3.3:3, landscape: 363 x 330.
+    static let sceneWidth: CGFloat = 363
     static let sceneHeight: CGFloat = 330
 
     static let px: CGFloat = 4

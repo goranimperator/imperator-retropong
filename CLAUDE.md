@@ -53,11 +53,14 @@ what it sends. Ported from imperator-dockfolders per
   `https://api.github.com/repos/goranimperator/imperator-retropong/releases/latest`.
   It sends nothing but `Imperator-RetroPong/<version>` as the User-Agent GitHub
   requires. No analytics, nothing about the user.
-- On by default. The **Check for updates** switch in the panel footer turns the
-  daily check off; **Check Now** runs even with it off, because it is asked for.
+- On by default. The **Check for updates** switch in the UPDATES section of the
+  panel turns the daily check off; **Check Now** runs even with it off, because
+  it is asked for.
 - An hourly tick checks once 24 hours have passed since the last *successful*
   check (`lastUpdateCheck`), so a failure retries within the hour.
-- A newer release shows as a row between the game and the footer, and as one
+- A newer release shows in the UPDATES section (its title turns brand red and
+  the section opens itself once per launch, so a user who denied notifications
+  still sees it), and as one
   notification per version (`notifiedUpdateVersion`). The notification
   permission is asked only when there is an update, never at launch. Both open
   the release page, and `UpdateChecker.open` refuses anything but
@@ -72,15 +75,19 @@ Two differences from the DockFolders file, both forced by this app:
   Observation needs macOS 14 and this app keeps a macOS 13 minimum. Do not
   "modernise" it to `@Observable`, and do not wrap it in
   `@available(macOS 14, *)`: that silently drops update checks for 13 users.
-- The footer is 280pt, so the result line (`Up to date`, `Could not reach
-  GitHub`, ...) sits on its own line under Check Now instead of beside it, and
-  that line is always present so a finishing check never changes the height.
+- The rows follow the brandbook's UPDATES accordion (brandbook 7.4,
+  `UPDATE-CHECKER.md`), as in imperator-crt-overlay: collapsed, the last band of
+  the panel body above the footer divider, no animation. The status line stays
+  `.secondary` rather than brand red, which measures about 2:1 on the panel. The
+  panel says `Version x is out` where the spec says `is available`, because
+  `is available` truncated beside Download and Check Now.
 
 The panel's height comes from its content (`MenuBarPanel` falls back to the
 hosting view's fitting size; `AppDelegate` sets no `contentHeight`). When the
-update row appears or goes away while the panel is open, `AppDelegate` shows the
-panel again to refit it and pin its top edge under the menu bar; a borderless
-window that grew by itself would grow up into the menu bar.
+accordion opens or closes, `UpdatesSection` calls `layoutChanged`, and
+`AppDelegate` shows the panel again to refit it and pin its top edge under the
+menu bar; a borderless window that grew by itself would grow up into the menu
+bar.
 
 ## Toolchain and SDK stamp
 
@@ -168,7 +175,9 @@ This app follows the Imperator brand book (`~/Code/imperator/imperator-apps-bran
 - `AppColors.brand` (`#A01818`) for all accent colors - never use bare `Color.accentColor`
 - Dark mode forced via `NSApp.appearance = NSAppearance(named: .darkAqua)`
 - Accent override via `UserDefaults.standard.set(0, forKey: "AppleAccentColor")`
-- Panel width exception: 280pt (game-specific, not standard 340pt)
+- Panel width exception: 363pt (game-specific, not standard 340pt). The court is
+  363 x 330, landscape at 3.3:3, which Goran picked on 2026-12-05 after trying
+  280 x 330, 440 x 330, 330 x 330, 330 x 385 and 385 x 330.
 - The menu bar surface is a `MenuBarPanel`, not an `NSPopover`. Brandbook 23
   step 5 asks for `NSPopover` with `.transient` and a global mouse-down
   monitor; macOS 27 does not draw its own menu bar panels that way, and
@@ -179,15 +188,17 @@ This app follows the Imperator brand book (`~/Code/imperator/imperator-apps-bran
   Escape monitor; `AppDelegate` keeps none of its own.
 - Panel header exception: reads `RetroPong`, not the full `Imperator RetroPong`.
   Brandbook section 4 wants the app name at `.headline`, but the full name measures
-  131.8pt against the 94pt the 280pt header leaves once the five skin swatches, reset
-  and sound controls are placed, so it truncates. Goran approved dropping the brand
-  prefix here on 2026-08-22. The full name still appears in `CFBundleName`,
+  131.8pt against the 94pt the then 280pt header left once the five skin swatches,
+  reset and sound controls are placed, so it truncated. Goran approved dropping the
+  brand prefix here on 2026-08-22. At 363pt the full name would fit, but the
+  decision stands until he reverses it. The full name still appears in `CFBundleName`,
   `CFBundleDisplayName` and the process name.
 - About panel exceptions (brandbook section 10):
   - The footer trigger reads `About`, not `About Imperator RetroPong`. The full
     label measures 132.0pt against the 106.5pt the footer leaves once
     `Open at Login`, its toggle, the 12pt gap and `Quit` are placed, so it
-    overflows by 25.5pt. Same 280pt constraint as the header exception above.
+    overflowed by 25.5pt at the old 280pt width. At 363pt there is room, but the
+    label stays `About` until Goran says otherwise.
   - The panel uses the **standard macOS window background**. It sets
     `appearance = .darkAqua` and nothing else: no `backgroundColor`, no
     `.background` on the hosted SwiftUI view. Painting a flat near-black there

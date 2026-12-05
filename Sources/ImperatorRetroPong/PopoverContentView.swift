@@ -12,6 +12,9 @@ struct PopoverContentView: View {
     let gameScene: GameScene
     let aboutAction: () -> Void
     let quitAction: () -> Void
+    /// Tells the owner the content's height changed, so the panel measures it
+    /// again. Called after the state that changed it has flipped.
+    let layoutChanged: () -> Void
     @State private var currentSkin = Skin.current
 
     var body: some View {
@@ -20,7 +23,7 @@ struct PopoverContentView: View {
             Divider()
             GameSKView(gameScene: gameScene)
                 .frame(width: GameConfig.sceneWidth, height: GameConfig.sceneHeight)
-            AppUpdateRow()
+            UpdatesSection(layoutChanged: layoutChanged)
             Divider()
             footerView
         }
@@ -72,28 +75,25 @@ struct PopoverContentView: View {
     private static let headerIcon = StatusItemIcon.make(size: 16)
 
     private var footerView: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 12) {
-                LaunchAtLoginToggle()
+        HStack(spacing: 12) {
+            LaunchAtLoginToggle()
 
-                Spacer()
+            Spacer()
 
-                // Brandbook 10.1 names this "About Imperator RetroPong". The row
-                // already carries the login toggle inside 280pt, so the full name
-                // is the tooltip and the button reads "About", the way the other
-                // popover apps do it.
-                HoverButton(action: aboutAction) {
-                    Text("About")
-                        .font(.caption)
-                }
-                .help("About Imperator RetroPong")
-
-                HoverButton(action: quitAction) {
-                    Text("Quit")
-                        .font(.caption)
-                }
+            // Brandbook 10.1 names this "About Imperator RetroPong". The row
+            // already carries the login toggle inside 280pt, so the full name
+            // is the tooltip and the button reads "About", the way the other
+            // popover apps do it.
+            HoverButton(action: aboutAction) {
+                Text("About")
+                    .font(.caption)
             }
-            UpdateCheckRow()
+            .help("About Imperator RetroPong")
+
+            HoverButton(action: quitAction) {
+                Text("Quit")
+                    .font(.caption)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -208,100 +208,137 @@ class GameHostView: NSView {
     }
 }
 
-/// A newer release of the app, from `UpdateChecker`. It opens the release
-/// page: installing stays manual. Laid out as imperator-eq's row, between the
-/// game and the footer, and absent while the app is current.
-struct AppUpdateRow: View {
-    @ObservedObject private var updates = UpdateChecker.shared
+/// The update checker's two rows behind an UPDATES accordion (brandbook 7.4,
+/// UPDATE-CHECKER.md): collapsed, the last band of the panel body above the
+/// footer divider, and the footer stays the last thing in the panel. Shape and
+/// spacing follow imperator-crt-overlay's UpdatesSection.
+///
+/// It opens itself once per launch as soon as an update is known, because this
+/// row is the only place an available update shows for a user who denied the
+/// notification permission. Keyed on the known release rather than on the
+/// status alone, so an update restored from the last run opens it too.
+///
+/// No animation, on purpose: the panel resizes its window instantly, and an
+/// animated reveal would open the panel around an empty gap.
+struct UpdatesSection: View {
+    let layoutChanged: () -> Void
+
+    @ObservedObject private var checker = UpdateChecker.shared
+    @AppStorage(UpdateChecker.enabledKey) private var checkForUpdates = true
+    @State private var updatesExpanded = false
+    @State private var autoExpanded = false
 
     var body: some View {
-        if let update = updates.available {
-            VStack(spacing: 0) {
-                Divider()
-                HStack(spacing: 10) {
-                    Image(systemName: "arrow.down.circle.fill")
-                        .font(.system(size: 16))
-                        .foregroundStyle(AppColors.brand)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Version \(update.version) is out")
-                            .font(.system(size: 12, weight: .medium))
-                        Text("You have \(UpdateChecker.currentVersion)")
-                            .font(.system(size: 10))
-                            .foregroundStyle(.secondary)
-                    }
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                updatesExpanded.toggle()
+                remeasure()
+            } label: {
+                HStack {
+                    Text("UPDATES")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(checker.available == nil ? Color.secondary : AppColors.brand)
                     Spacer()
-                    Button("Download") { UpdateChecker.open(update.page) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(updatesExpanded ? 90 : 0))
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(updatesExpanded ? "Expanded" : "Collapsed")
+            .padding(.horizontal, 16)
+            .padding(.top, 12.5)
+            .padding(.bottom, updatesExpanded ? 0 : 12.5)
+
+            if updatesExpanded {
+                updateRows
+                    .padding(.top, 12)
+                    .padding(.bottom, 13)
             }
         }
+        .onAppear { expandOnce() }
+        .onChange(of: checker.available) { _ in
+            expandOnce()
+            remeasure()
+        }
+        .onChange(of: checker.status) { _ in remeasure() }
     }
-}
 
-/// The footer's update controls: the daily check's switch, Check Now, and the
-/// last result. Check Now runs even with the switch off, because it is asked
-/// for. The panel has no settings window, so this is where they live.
-///
-/// imperator-eq puts the result beside Check Now. At 280pt there is no room:
-/// the label, the switch and Check Now take 215pt of the 248pt the footer has,
-/// and "Could not reach GitHub" alone is 113pt. So the result has its own line,
-/// and that line is always there, so a check finishing never changes the
-/// panel's height.
-struct UpdateCheckRow: View {
-    @AppStorage(UpdateChecker.enabledKey) private var checkForUpdates = true
-    @ObservedObject private var updates = UpdateChecker.shared
-    @State private var isHovered = false
+    private func expandOnce() {
+        guard checker.available != nil, !autoExpanded else { return }
+        autoExpanded = true
+        updatesExpanded = true
+        remeasure()
+    }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 12) {
-                HStack(spacing: 6) {
-                    Text("Check for updates")
-                        .font(.caption)
-                        .fixedSize()
-                    Toggle("Check for updates", isOn: $checkForUpdates)
-                        .toggleStyle(.switch)
-                        .scaleEffect(0.55)
-                        .tint(AppColors.brand)
-                        .labelsHidden()
-                        .onChange(of: checkForUpdates) { on in
-                            if on { UpdateChecker.shared.checkIfDue() }
-                        }
-                }
-                .foregroundStyle(.primary)
-                .opacity(isHovered ? 1.0 : 0.45)
-                .animation(.easeInOut(duration: 0.2), value: isHovered)
-                .onHover { isHovered = $0 }
+    /// After the state has flipped, so the panel measures the body it is about
+    /// to show and not the one it is leaving.
+    private func remeasure() {
+        DispatchQueue.main.async { layoutChanged() }
+    }
 
+    private var updateRows: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Text("Check for updates")
+                    .font(.caption)
                 Spacer()
-
-                HoverButton(action: { Task { await UpdateChecker.shared.check() } }) {
+                // anchor: .trailing, because scaleEffect shrinks the drawing and
+                // not the layout frame: centred, the switch sits about 12pt in
+                // from the edge it is aligned to.
+                Toggle("Check for updates", isOn: $checkForUpdates)
+                    .toggleStyle(.switch)
+                    .tint(AppColors.brand)
+                    .scaleEffect(0.55, anchor: .trailing)
+                    .labelsHidden()
+                    .onChange(of: checkForUpdates) { on in
+                        if on { checker.checkIfDue() }
+                    }
+            }
+            HStack(spacing: 8) {
+                Text(statusText)
+                    .font(.caption)
+                    // The spec colours this brand red while an update waits. On
+                    // this panel that measures about 2:1, far under the 4.5:1
+                    // small text needs, so it stays .secondary, as in
+                    // imperator-crt-overlay. The header label carries the red.
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Spacer()
+                if let update = checker.available {
+                    HoverButton(action: { UpdateChecker.open(update.page) }) {
+                        Text("Download")
+                            .font(.caption)
+                    }
+                }
+                HoverButton(action: { Task { await checker.check() } }) {
                     Text("Check Now")
                         .font(.caption)
-                        .fixedSize()
                 }
-                .disabled(updates.status == .checking)
+                .disabled(checker.status == .checking)
             }
-
-            Text(status)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .padding(.horizontal, 16)
     }
 
-    private var status: String {
+    /// A 280pt row has no room for both versions, so the panel drops the "you
+    /// have" half, and says "is out" where the spec says "is available": with
+    /// Download and Check Now on the same line, "Version 1.1.3 is available"
+    /// truncated to "is availa...".
+    private var statusText: String {
         let current = UpdateChecker.currentVersion
-        switch updates.status {
-        case .idle: return "Version \(current)"
+        switch checker.status {
+        case .idle:
+            if let release = checker.available { return "Version \(release.version) is out" }
+            return "Version \(current)"
         case .checking: return "Checking\u{2026}"
         case .upToDate: return "Up to date, version \(current)"
-        case .failed: return "Could not reach GitHub"
-        case .available(let release): return "Version \(release.version) is available, you have \(current)"
+        case .failed:
+            if let release = checker.available { return "Version \(release.version) is out" }
+            return "Could not reach GitHub"
+        case .available(let release): return "Version \(release.version) is out"
         }
     }
 }
