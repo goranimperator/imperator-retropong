@@ -294,7 +294,7 @@ struct UpdatesSection: View {
                 // from the edge it is aligned to.
                 Toggle("Check for updates", isOn: $checkForUpdates)
                     .toggleStyle(.switch)
-                    .tint(Color.gray)
+                    .tint(AppColors.brand)
                     .scaleEffect(0.55, anchor: .trailing)
                     .labelsHidden()
                     .onChange(of: checkForUpdates) { on in
