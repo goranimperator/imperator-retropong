@@ -58,7 +58,7 @@ what it sends. Ported from imperator-dockfolders per
   it is asked for.
 - An hourly tick checks once 24 hours have passed since the last *successful*
   check (`lastUpdateCheck`), so a failure retries within the hour.
-- A newer release shows in the UPDATES section (its title turns brand red and
+- A newer release shows in the UPDATES section (the section stays neutral grey and
   the section opens itself once per launch, so a user who denied notifications
   still sees it), and as one
   notification per version (`notifiedUpdateVersion`). The notification
