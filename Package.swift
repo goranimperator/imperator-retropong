@@ -5,7 +5,7 @@ import PackageDescription
 let package = Package(
     name: "ImperatorRetroPong",
     platforms: [
-        .macOS(.v13)
+        .macOS("27.3")
     ],
     targets: [
         .executableTarget(

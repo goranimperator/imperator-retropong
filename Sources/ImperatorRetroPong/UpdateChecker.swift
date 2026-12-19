@@ -17,10 +17,9 @@ import UserNotifications
 /// to report, not at first launch. The footer's Check for updates switch turns
 /// the daily check off.
 ///
-/// Ported from imperator-dockfolders. That version is `@Observable`, which
-/// needs macOS 14; this app keeps a macOS 13 minimum, so the checker is an
-/// `ObservableObject` and the views hold it as an `@ObservedObject`. Nothing
-/// else about it differs.
+/// Ported from imperator-dockfolders. That version is `@Observable`; this one
+/// is an `ObservableObject`, held as an `@ObservedObject`, because it was
+/// written when the app still ran on macOS 13. Nothing else about it differs.
 @MainActor
 final class UpdateChecker: NSObject, ObservableObject {
     static let shared = UpdateChecker()

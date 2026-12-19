@@ -74,9 +74,8 @@ what it sends. Ported from imperator-dockfolders per
 Two differences from the DockFolders file, both forced by this app:
 
 - It is an `ObservableObject` with `@Published status`, not `@Observable`.
-  Observation needs macOS 14 and this app keeps a macOS 13 minimum. Do not
-  "modernise" it to `@Observable`, and do not wrap it in
-  `@available(macOS 14, *)`: that silently drops update checks for 13 users.
+  It was written when the app still ran on macOS 13, where Observation does
+  not exist. The minimum is macOS 27.3 now, so `@Observable` would also do.
 - The rows follow the brandbook's UPDATES accordion (brandbook 7.4,
   `UPDATE-CHECKER.md`), as in imperator-crt-overlay: collapsed, the last band of
   the panel body above the footer divider, no animation. The status line stays
@@ -98,15 +97,13 @@ Xcode 27, Swift 6.4, macOS 27 SDK. `Package.swift` is on
 target, because 6.4 turns on Swift 6 language mode and this code is not strict
 concurrency clean yet.
 
-`platforms` stays at `.macOS(.v13)`. This is a public repo, the README promises
-macOS 13, and `LSMinimumSystemVersion` is 13.0 -- raising it would shut those
-users out. The brandbook's "Apps that must still run on older macOS" path applies
-here.
+`platforms` is `.macOS("27.3")` and `LSMinimumSystemVersion` is 27.3, as for every
+Imperator app (decided by Goran on 2026-12-19).
 
 That means the SDK has to be stamped at link time, because SwiftPM writes the
 `sdk` field of `LC_BUILD_VERSION` from the deployment target, not from the SDK it
 compiled against. AppKit picks the control generation from that field, so a plain
-`swift build` ships macOS 13 era controls. `SDK_STAMP` in the `Makefile` passes
+`swift build` stamps the minimum as the SDK. `SDK_STAMP` in the `Makefile` passes
 `-Xlinker -platform_version`; do not remove it, and do not raise `platforms` to
 work around it.
 
@@ -116,9 +113,9 @@ Verify after any build that touches the manifest or the Makefile:
 otool -l "build/Imperator RetroPong.app/Contents/MacOS/ImperatorRetroPong" | grep -A4 LC_BUILD_VERSION
 ```
 
-`minos 13.0` with `sdk` equal to the installed SDK is correct; check it against
-`xcrun --sdk macosx --show-sdk-version` (27.2 at the time of writing). `sdk`
-equal to `minos` means the stamp was lost.
+`minos 27.3` with `sdk` equal to the installed SDK is correct; check it against
+`xcrun --sdk macosx --show-sdk-version` (27.3 at the time of writing). Once Xcode
+moves past 27.3, `sdk` equal to `minos` means the stamp was lost.
 
 ## Release
 

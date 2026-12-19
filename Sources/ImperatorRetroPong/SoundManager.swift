@@ -25,7 +25,9 @@ class SoundManager {
         scoreBuffer = SoundManager.generateSquareWave(frequency: 120, duration: 0.25, sampleRate: sampleRate, format: format)
 
         engine.attach(playerNode)
-        engine.connect(playerNode, to: engine.mainMixerNode, format: format)
+        // A connection that fails leaves the engine silent, which ensureRunning()
+        // then reports; it is never worth a crash.
+        try? engine.connectNode(playerNode, to: engine.mainMixerNode, format: format)
     }
 
     @discardableResult
@@ -63,12 +65,12 @@ class SoundManager {
     }
 
     private func play(_ buffer: AVAudioPCMBuffer) {
-        // playerNode.play() on a stopped engine raises an Objective-C exception
+        // Playing on a stopped engine raises an Objective-C exception
         // on older macOS, so a failed start means silence, not a crash.
         guard ensureRunning() else { return }
         playerNode.stop()
         playerNode.scheduleBuffer(buffer, completionHandler: nil)
-        playerNode.play()
+        try? playerNode.playAudio()
     }
 
     private static func generateSquareWave(frequency: Double, duration: Double, sampleRate: Double, format: AVAudioFormat) -> AVAudioPCMBuffer {

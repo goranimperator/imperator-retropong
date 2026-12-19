@@ -30,8 +30,7 @@ Type the command rather than pasting it from a chat window. A pasted line can
 come out with curly quotes or a non-breaking space, and `xattr` then answers
 `No such file`.
 
-Requires macOS 13 or later, Apple silicon. Built and tested on macOS 27 only --
-older versions are expected to work but have not been verified.
+Requires macOS 27.3 or later, Apple silicon. Built and tested on macOS 27.3.
 
 Install at your own risk. The app is not notarized and carries no Apple
 Developer signature, so macOS cannot vouch for it. It is provided as is, with no
@@ -125,26 +124,23 @@ Signing uses the self-signed `Imperator Dev` identity by default. Override it:
 make build CODESIGN_IDENTITY=-
 ```
 
-Built with Xcode 27 and Swift 6.4 against the macOS 27 SDK. The minimum stays at
-macOS 13.
+Built with Xcode 27 and Swift 6.4 against the macOS 27 SDK. The minimum is
+macOS 27.3.
 
-Those two facts fight each other by default. AppKit decides which generation of
-a control to draw from the `sdk` field of the binary's `LC_BUILD_VERSION`, and
-SwiftPM writes that field from the deployment target in `Package.swift` rather
-than from the SDK it compiled against. A plain `swift build` therefore stamps
-`sdk 13.0` and the app draws macOS 13 era controls on macOS 27 -- most visibly a
-switch with a round knob that reads as overflowing its track. The `Makefile`
-stamps the real SDK at link time instead, so the minimum stays low and the
-controls stay current:
+AppKit decides which generation of a control to draw from the `sdk` field of
+the binary's `LC_BUILD_VERSION`, and SwiftPM writes that field from the
+deployment target in `Package.swift` rather than from the SDK it compiled
+against. The `Makefile` stamps the installed SDK at link time instead, so the
+controls follow each Xcode upgrade rather than the minimum:
 
 ```bash
 otool -l "build/Imperator RetroPong.app/Contents/MacOS/ImperatorRetroPong" | grep -A4 LC_BUILD_VERSION
 ```
 
-That should report `minos 13.0` and an `sdk` equal to the installed SDK, which
-`xcrun --sdk macosx --show-sdk-version` prints (27.2 at the time of writing). If
-`sdk` equals `minos`, the stamp was lost and every control in the app is a
-generation behind.
+That should report `minos 27.3` and an `sdk` equal to the installed SDK, which
+`xcrun --sdk macosx --show-sdk-version` prints (27.3 at the time of writing).
+Once Xcode moves past 27.3, an `sdk` still equal to `minos` means the stamp was
+lost and every control in the app is a generation behind.
 
 ## Release
 

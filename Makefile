@@ -6,11 +6,11 @@ ZIP         = $(DIST)/Imperator-RetroPong-$(VERSION).zip
 
 # AppKit picks the control generation from the sdk field of LC_BUILD_VERSION.
 # SwiftPM stamps that field with the deployment target from Package.swift, not
-# with the SDK it compiled against, so a plain `swift build` ships macOS 13 era
-# controls on macOS 27. Stamping it here keeps the macOS 13 minimum and still
-# gets the current controls. Verify with:
+# with the SDK it compiled against, so the stamp would stop following Xcode
+# upgrades. Stamping the installed SDK here keeps it current; the minimum is
+# macOS 27.3, as for every Imperator app. Verify with:
 #   otool -l <binary> | grep -A4 LC_BUILD_VERSION
-MIN_MACOS   = 13.0
+MIN_MACOS   = 27.3
 SDK_VERSION = $(shell xcrun --sdk macosx --show-sdk-version)
 SDK_STAMP   = -Xlinker -platform_version -Xlinker macos \
               -Xlinker $(MIN_MACOS) -Xlinker $(SDK_VERSION)
@@ -24,7 +24,7 @@ CODESIGN_IDENTITY ?= Imperator Dev
 
 # The GitHub release notes. check-version, release and the build numbers come
 # from imperator.mk, the release part every Imperator app shares (brandbook).
-RELEASE_NOTES = Pong in the macOS menu bar, with CRT scanlines, five colour skins and Atari-style square-wave sound. The app checks GitHub once a day for a newer release and shows it in the panel; updating is still by hand. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch, and the first launch of every downloaded update: click Done on the warning, then run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`.
+RELEASE_NOTES = Pong in the macOS menu bar, with CRT scanlines, five colour skins and Atari-style square-wave sound. The app checks GitHub once a day for a newer release and shows it in the panel; updating is still by hand. Requires macOS 27.3. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch, and the first launch of every downloaded update: click Done on the warning, then run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`.
 
 .PHONY: all build clean run install dist readme-screenshot
 
