@@ -199,6 +199,9 @@ This app follows the Imperator brand book (`~/Code/imperator/imperator-apps-bran
   share the remaining width at 14pt tall, then Reset and Sound at their own size,
   with one 8pt gap between every part of the row. No hover on any of them; an unchosen skin stays at half opacity, which
   marks the choice. The header holds the glyph and the name only (brandbook 9.1).
+  The glyph is drawn 0.5pt inside its 16pt image on the left and 2.5pt on the
+  right, so it is pulled out by `.padding(.leading, -0.5).padding(.trailing, -2.5)`:
+  16pt from the panel edge and 8pt from the name as drawn.
 - Panel header: reads the full `Imperator RetroPong` at `.headline`, as brandbook 9.1
   asks. From 2026-08-22 it read `RetroPong` alone: the full name measured 131.8pt
   against the 94pt the then 280pt header left once the five skin swatches, reset and
@@ -235,7 +238,10 @@ This app follows the Imperator brand book (`~/Code/imperator/imperator-apps-bran
   `.frame`. The switch is 54x24pt on macOS 27, so a hardcoded frame only adds
   invisible padding while reading as a size guarantee it does not give. The
   control must draw as a wide capsule with an oval knob sitting inside the
-  track; a round knob means the SDK stamp above was lost.
+  track; a round knob means the SDK stamp above was lost. The scale keeps the
+  54pt layout width, so the switch is scaled from the side that faces its
+  neighbour: `.trailing` at the end of a row, `.leading` with 8pt spacing beside
+  the Open at Login label, so that gap is 8pt as drawn (brandbook 7.2).
 - SPM build: no `.xcassets` support, menu bar icon drawn programmatically
 - Code signing: self-signed `Imperator Dev` identity, handled by the Makefile
 

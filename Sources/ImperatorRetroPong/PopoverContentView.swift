@@ -34,6 +34,11 @@ struct PopoverContentView: View {
             Image(nsImage: PopoverContentView.headerIcon)
                 .renderingMode(.template)
                 .foregroundStyle(.white)
+                // Brand book 9.1: the glyph is drawn 0.5pt inside its 16pt image on the left and 2.5pt on the right (measured on a capture);
+                // pulled out so it sits 16pt from the panel edge and 8pt from the
+                // name as drawn.
+                .padding(.leading, -0.5)
+                .padding(.trailing, -2.5)
 
             Text("Imperator RetroPong")
                 .font(.headline)
@@ -363,12 +368,15 @@ struct LaunchAtLoginToggle: View {
     @State private var isEnabled = SMAppService.mainApp.status == .enabled
 
     var body: some View {
-        HStack(spacing: 6) {
+        // Brand book 7.2: 8pt from the label to the drawn switch. Scaled from its
+        // centre, the switch left 12pt of its 54pt layout box empty on the
+        // label's side and drew the gap at 19pt.
+        HStack(spacing: 8) {
             Text("Open at Login")
                 .font(.caption)
             Toggle("Open at Login", isOn: $isEnabled)
                 .toggleStyle(.switch)
-                .scaleEffect(0.55)
+                .scaleEffect(0.55, anchor: .leading)
                 .tint(AppColors.brand)
                 .labelsHidden()
         }
