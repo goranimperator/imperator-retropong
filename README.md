@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="Resources/Screenshot.png" width="288" alt="The RetroPong panel: a CRT-filtered Pong court with skin swatches and sound controls above it, and login, About, Quit and update controls below">
+  <img src="Resources/Screenshot.png" width="363" alt="The RetroPong panel: the SETTINGS row of skin swatches, Reset and Sound under the header, a CRT-filtered Pong court, the UPDATES section and the footer">
 </p>
 
 ## Install
@@ -58,7 +58,7 @@ click anywhere outside.
 **Move the mouse** left and right over the court to drive the bottom paddle. The
 AI plays the top one. First to five points wins.
 
-The header row holds the controls:
+The SETTINGS row under the header holds the controls: the five skins share the width, Reset and Sound sit at the right:
 
 | Control | What it does |
 |---------|--------------|
@@ -112,6 +112,13 @@ make run
 make clean
 ```
 
+```bash
+make readme-screenshot
+```
+
+Replaces `Resources/Screenshot.png` with the real panel, captured from its own window. The
+terminal that runs it needs Screen Recording permission.
+
 Signing uses the self-signed `Imperator Dev` identity by default. Override it:
 
 ```bash
@@ -155,8 +162,11 @@ make release VERSION=x.y.z
 ```
 
 Requires the [GitHub CLI](https://cli.github.com) (`brew install gh`, then
-`gh auth login`). The working tree must be clean. Tags are plain semver
-(`vx.y.z`); the release title carries the app name. `CFBundleVersion` is set
+`gh auth login`). The working tree must be clean. Tags are `v` plus the version
+(`v1.0.0`, or `v1.0.0.1` for a small fix); the release title carries the app name. The
+`check-version` and `release` targets live in `imperator.mk`, the release part every
+Imperator app shares: it refuses a dirty tree, a tag that exists, a version that is not
+newer than the last one, and a `gh` that is not signed in. `CFBundleVersion` is set
 from `git rev-list --count HEAD` and is never edited by hand.
 
 ## Layout

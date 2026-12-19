@@ -2,12 +2,6 @@ import SwiftUI
 import SpriteKit
 import ServiceManagement
 
-extension View {
-    func expandTapTarget() -> some View {
-        contentShape(Rectangle())
-    }
-}
-
 struct PopoverContentView: View {
     let gameScene: GameScene
     let aboutAction: () -> Void
@@ -21,6 +15,8 @@ struct PopoverContentView: View {
         VStack(spacing: 0) {
             headerView
             Divider()
+            controlsBand
+            Divider()
             GameSKView(gameScene: gameScene)
                 .frame(width: GameConfig.sceneWidth, height: GameConfig.sceneHeight)
             UpdatesSection(layoutChanged: layoutChanged)
@@ -31,41 +27,50 @@ struct PopoverContentView: View {
         .background(.black.opacity(0.15))
     }
 
+    /// Brandbook 9.1: the app's own glyph at 16pt and the name, nothing else. The
+    /// skins, Reset and Sound sit in the controls band under it.
     private var headerView: some View {
         HStack(alignment: .center, spacing: 8) {
-            // The app's own menu bar glyph at 16pt, left of the name, the way
-            // imperator-widget-clock and the other popover apps do it.
-            // Brandbook 16.1 keeps the sigil out of the header; this is the
-            // app's icon, not the sigil.
             Image(nsImage: PopoverContentView.headerIcon)
                 .renderingMode(.template)
-                .foregroundStyle(.primary)
+                .foregroundStyle(.white)
 
-            Text("RetroPong")
+            Text("Imperator RetroPong")
                 .font(.headline)
-                // Without this the HStack hands the name a narrower proposal
-                // than its ideal and it renders as "RetroP...", even though the
-                // row measures 44pt of slack. The name is 68pt at .headline and
-                // the header leaves 78pt once the icon and the controls are
-                // placed, so pinning it to its ideal fits.
-                .fixedSize()
 
             Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
 
-            HStack(spacing: 6) {
-                ForEach(Skin.allCases, id: \.self) { skin in
-                    SkinSwatch(skin: skin, isSelected: currentSkin == skin) {
-                        Skin.current = skin
-                        currentSkin = skin
-                        gameScene.applySkin()
-                    }
+    /// The game's controls in a band of their own, the first band of the body:
+    /// the SETTINGS label, the five skins, then Reset and Sound. The icons take
+    /// only the room they need; the skins share the rest, wider but no taller, so
+    /// the row reads even (Goran, 2026-12-19). They sat in the header until
+    /// brandbook 9.1 kept the header to the glyph and the name.
+    private var controlsBand: some View {
+        // One gap, 8pt, between every part of the row (Goran, 2026-12-19).
+        HStack(alignment: .center, spacing: 8) {
+            // Brandbook 3.2: a band label is 11pt semibold, uppercase, .secondary.
+            Text("SETTINGS")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .fixedSize()
+
+            ForEach(Skin.allCases, id: \.self) { skin in
+                SkinSwatch(skin: skin, isSelected: currentSkin == skin) {
+                    Skin.current = skin
+                    currentSkin = skin
+                    gameScene.applySkin()
                 }
             }
 
             ResetButton(action: { gameScene.reset() })
+                .fixedSize()
             SoundButton()
+                .fixedSize()
         }
-        .frame(height: 20, alignment: .center)
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
     }
@@ -75,28 +80,29 @@ struct PopoverContentView: View {
     private static let headerIcon = StatusItemIcon.make(size: 16)
 
     private var footerView: some View {
-        HStack(spacing: 12) {
+        HStack {
             LaunchAtLoginToggle()
 
             Spacer()
 
-            // Brandbook 10.1 names this "About Imperator RetroPong". The row
-            // already carries the login toggle inside 280pt, so the full name
-            // is the tooltip and the button reads "About", the way the other
-            // popover apps do it.
-            HoverButton(action: aboutAction) {
+            // Brandbook 10.1 names this "About Imperator RetroPong". The full
+            // name is the tooltip and the button reads "About", the way the
+            // other popover apps do it.
+            Button(action: aboutAction) {
                 Text("About")
                     .font(.caption)
             }
+            .buttonStyle(PressedButtonStyle())
             .help("About Imperator RetroPong")
 
-            HoverButton(action: quitAction) {
+            Button(action: quitAction) {
                 Text("Quit")
                     .font(.caption)
             }
+            .buttonStyle(PressedButtonStyle())
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
     }
 }
 
@@ -104,20 +110,22 @@ struct SkinSwatch: View {
     let skin: Skin
     let isSelected: Bool
     let action: () -> Void
-    @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
+            // As wide as the row allows, 14pt tall: the skins share the room the
+            // label and the icons leave.
             RoundedRectangle(cornerRadius: 3)
                 .fill(Color(skin.color))
-                .frame(width: 14, height: 14)
+                .frame(maxWidth: .infinity)
+                .frame(height: 14)
                 .shadow(color: isSelected ? Color(skin.color).opacity(0.9) : .clear, radius: 4)
         }
-        .buttonStyle(.plain)
-        .opacity(isHovered || isSelected ? 1.0 : 0.5)
-        .animation(.easeInOut(duration: 0.15), value: isHovered)
+        .buttonStyle(PressedButtonStyle())
+        // Half opacity marks the skins that are not chosen; nothing changes
+        // under the pointer (brandbook 7.1).
+        .opacity(isSelected ? 1.0 : 0.5)
         .animation(.easeInOut(duration: 0.15), value: isSelected)
-        .onHover { isHovered = $0 }
         .help(skin.rawValue)
         .accessibilityLabel(skin.rawValue)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -253,13 +261,13 @@ struct UpdatesSection: View {
             .buttonStyle(.plain)
             .accessibilityValue(updatesExpanded ? "Expanded" : "Collapsed")
             .padding(.horizontal, 16)
-            .padding(.top, 12.5)
-            .padding(.bottom, updatesExpanded ? 0 : 12.5)
+            .padding(.top, 12)
+            .padding(.bottom, updatesExpanded ? 0 : 12)
 
             if updatesExpanded {
                 updateRows
                     .padding(.top, 12)
-                    .padding(.bottom, 13)
+                    .padding(.bottom, 12)
             }
         }
         .onAppear { expandOnce() }
@@ -301,6 +309,8 @@ struct UpdatesSection: View {
                         if on { checker.checkIfDue() }
                     }
             }
+            // Brandbook 7.2: the scaled switch keeps a 24pt layout height.
+            .frame(height: 16)
             HStack(spacing: 8) {
                 Text(statusText)
                     .font(.caption)
@@ -312,15 +322,17 @@ struct UpdatesSection: View {
                     .lineLimit(1)
                 Spacer()
                 if let update = checker.available {
-                    HoverButton(action: { UpdateChecker.open(update.page) }) {
+                    Button(action: { UpdateChecker.open(update.page) }) {
                         Text("Download")
                             .font(.caption)
                     }
+                    .buttonStyle(PressedButtonStyle())
                 }
-                HoverButton(action: { Task { await checker.check() } }) {
+                Button(action: { Task { await checker.check() } }) {
                     Text("Check Now")
                         .font(.caption)
                 }
+                .buttonStyle(PressedButtonStyle())
                 .disabled(checker.status == .checking)
             }
         }
@@ -349,7 +361,6 @@ struct UpdatesSection: View {
 
 struct LaunchAtLoginToggle: View {
     @State private var isEnabled = SMAppService.mainApp.status == .enabled
-    @State private var isHovered = false
 
     var body: some View {
         HStack(spacing: 6) {
@@ -361,10 +372,9 @@ struct LaunchAtLoginToggle: View {
                 .tint(AppColors.brand)
                 .labelsHidden()
         }
+        // Brandbook 7.2: held to 16pt so the footer has the same gaps as the header.
+        .frame(height: 16)
         .foregroundStyle(.primary)
-        .opacity(isHovered ? 1.0 : 0.45)
-        .animation(.easeInOut(duration: 0.2), value: isHovered)
-        .onHover { isHovered = $0 }
         .onChange(of: isEnabled) { newValue in
             do {
                 if newValue {
@@ -381,7 +391,6 @@ struct LaunchAtLoginToggle: View {
 
 struct SoundButton: View {
     @State private var isEnabled = SoundManager.shared.isEnabled
-    @State private var isHovered = false
 
     var body: some View {
         Button {
@@ -392,12 +401,9 @@ struct SoundButton: View {
                 Image(nsImage: nsImage)
             }
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(.primary)
-        .opacity(isHovered || isEnabled ? 1.0 : 0.45)
-        .animation(.easeInOut(duration: 0.2), value: isHovered)
-        .animation(.easeInOut(duration: 0.15), value: isEnabled)
-        .onHover { isHovered = $0 }
+        // Full opacity on and off (brandbook 7.1): the icon itself shows the state,
+        // a speaker with waves or with a cross.
+        .buttonStyle(PressedButtonStyle())
         .help("Sound")
         .accessibilityLabel("Sound")
         .accessibilityValue(isEnabled ? "On" : "Off")
@@ -423,7 +429,6 @@ struct SoundButton: View {
 
 struct ResetButton: View {
     let action: () -> Void
-    @State private var isHovered = false
     @State private var rotation: Double = 0
 
     var body: some View {
@@ -438,11 +443,7 @@ struct ResetButton: View {
                     .rotationEffect(.degrees(rotation))
             }
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(.primary)
-        .opacity(isHovered ? 1.0 : 0.45)
-        .animation(.easeInOut(duration: 0.2), value: isHovered)
-        .onHover { isHovered = $0 }
+        .buttonStyle(PressedButtonStyle())
         .help("Reset")
         .accessibilityLabel("Reset")
     }
@@ -460,19 +461,12 @@ struct ResetButton: View {
     }
 }
 
-struct HoverButton<Label: View>: View {
-    let action: () -> Void
-    @ViewBuilder let label: () -> Label
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            label()
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.primary)
-        .opacity(isHovered ? 1.0 : 0.45)
-        .animation(.easeInOut(duration: 0.2), value: isHovered)
-        .onHover { isHovered = $0 }
+/// Brandbook 7.1: a button has no hover state. Full opacity at all times; the
+/// only feedback is 0.7 while the mouse button is held down.
+struct PressedButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.primary)
+            .opacity(configuration.isPressed ? 0.7 : 1.0)
     }
 }

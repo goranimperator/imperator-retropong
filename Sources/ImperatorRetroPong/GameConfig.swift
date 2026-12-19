@@ -3,8 +3,6 @@ import SwiftUI
 
 enum AppColors {
     static let brand = Color(red: 0xa0/255.0, green: 0x18/255.0, blue: 0x18/255.0)
-
-    static let brandNS = NSColor(red: 0xa0/255.0, green: 0x18/255.0, blue: 0x18/255.0, alpha: 1.0)
 }
 
 enum Skin: String, CaseIterable {

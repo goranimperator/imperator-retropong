@@ -3,7 +3,6 @@ BINARY_NAME = ImperatorRetroPong
 BUNDLE      = build/$(APP_NAME).app
 DIST        = dist
 ZIP         = $(DIST)/Imperator-RetroPong-$(VERSION).zip
-BUILD_NUMBER = $(shell git rev-list --count HEAD)
 
 # AppKit picks the control generation from the sdk field of LC_BUILD_VERSION.
 # SwiftPM stamps that field with the deployment target from Package.swift, not
@@ -23,7 +22,11 @@ SDK_STAMP   = -Xlinker -platform_version -Xlinker macos \
 # Imperator Dev cert keeps the requirement stable across releases.
 CODESIGN_IDENTITY ?= Imperator Dev
 
-.PHONY: all build clean run install dist release check-version
+# The GitHub release notes. check-version, release and the build numbers come
+# from imperator.mk, the release part every Imperator app shares (brandbook).
+RELEASE_NOTES = Pong in the macOS menu bar, with CRT scanlines, five colour skins and Atari-style square-wave sound. The app checks GitHub once a day for a newer release and shows it in the panel; updating is still by hand. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch, and the first launch of every downloaded update: click Done on the warning, then run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`.
+
+.PHONY: all build clean run install dist readme-screenshot
 
 all: build
 
@@ -48,11 +51,21 @@ install: build
 run: build
 	open "$(BUNDLE)"
 
+# Replace the README screenshot with the real panel, captured from its own window
+# (material and corners included, not a render). Nothing is saved. The terminal
+# that runs it needs Screen Recording, because screencapture -l does the capture.
+readme-screenshot: build
+	@"$(BUNDLE)/Contents/MacOS/$(BINARY_NAME)" --readme-screenshot > build/readme-shot.log & \
+	pid=$$!; \
+	for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; grep -q panel-window build/readme-shot.log && break; done; \
+	win=$$(sed -n 's/^panel-window //p' build/readme-shot.log); \
+	if [ -z "$$win" ]; then kill $$pid; echo "no panel window reported"; exit 1; fi; \
+	screencapture -x -o -l $$win Resources/Screenshot.png; \
+	kill $$pid; \
+	echo "Saved: Resources/Screenshot.png (window $$win)"
+
 clean:
 	rm -rf build dist
-
-check-version:
-	@test -n "$(VERSION)" || { echo "Usage: make $(MAKECMDGOALS) VERSION=1.0.0"; exit 1; }
 
 # Build a distributable zip. Safe -- touches nothing in git, nothing on the remote.
 dist: check-version build
@@ -67,26 +80,4 @@ dist: check-version build
 	ditto -c -k --sequesterRsrc --keepParent "$(BUNDLE)" "$(ZIP)"
 	@echo "Packaged: $(ZIP)"
 
-# Bump version, commit, tag, push, publish the GitHub release with the zip attached.
-release: check-version
-	@git diff --quiet && git diff --cached --quiet || { echo "Working tree dirty -- commit first."; exit 1; }
-	@echo "$(VERSION)" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' || { echo "VERSION must be x.y.z, no leading v."; exit 1; }
-	@git fetch --tags --quiet origin
-	@if git rev-parse -q --verify "refs/tags/v$(VERSION)" >/dev/null; then echo "Tag v$(VERSION) already exists."; exit 1; fi
-	@newest=$$(git tag -l 'v*' | sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -1); \
-	  if [ -n "$$newest" ] && [ "$$(printf '%s\n%s\n' "$$newest" "$(VERSION)" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)" != "$(VERSION)" ]; then \
-	    echo "VERSION $(VERSION) is not newer than $$newest."; exit 1; fi
-	@gh auth status >/dev/null 2>&1 || { echo "gh is not signed in: run gh auth login."; exit 1; }
-	$(MAKE) dist VERSION=$(VERSION)
-	/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $(VERSION)" Resources/Info.plist
-	/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(BUILD_NUMBER)" Resources/Info.plist
-	git add Resources/Info.plist
-	git commit -m "Release v$(VERSION)"
-	git tag -a v$(VERSION) -m "$(APP_NAME) $(VERSION)"
-	git push origin HEAD
-	git push origin v$(VERSION)
-	gh release create v$(VERSION) \
-		--title "$(APP_NAME) $(VERSION)" \
-		--notes "Pong in the macOS menu bar, with CRT scanlines, five colour skins and Atari-style square-wave sound. The app checks GitHub once a day for a newer release and shows it in the panel; updating is still by hand. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch, and the first launch of every downloaded update: click Done on the warning, then run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`." \
-		"$(ZIP)#$(APP_NAME) $(VERSION) (macOS)"
-	@echo "Released v$(VERSION)"
+include imperator.mk

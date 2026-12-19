@@ -22,12 +22,14 @@ struct ImperatorRetroPongApp {
         // second copy of the app with a second menu bar icon, and an unknown
         // flag is exactly what an older installed binary sees when a new check
         // is run against it.
-        if let unknown = CommandLine.arguments.dropFirst().first(where: { $0.hasPrefix("-") }) {
+        // `--readme-screenshot` is the one flag that starts the app: it opens the
+        // panel and prints its window number for `make readme-screenshot`.
+        if let unknown = CommandLine.arguments.dropFirst().first(where: { $0.hasPrefix("-") && $0 != "--readme-screenshot" }) {
             FileHandle.standardError.write(
                 "ImperatorRetroPong: unknown option \(unknown)\n".data(using: .utf8)!
             )
             FileHandle.standardError.write(
-                "usage: ImperatorRetroPong [--about-check|--update-check]\n".data(using: .utf8)!
+                "usage: ImperatorRetroPong [--about-check|--update-check|--readme-screenshot]\n".data(using: .utf8)!
             )
             exit(2)
         }

@@ -16,6 +16,26 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         setupStatusItem()
 
         UpdateChecker.shared.start()
+
+        if CommandLine.arguments.contains("--readme-screenshot") {
+            openPanelForScreenshot()
+        }
+    }
+
+    /// `make readme-screenshot`: opens the panel without a click and prints its
+    /// window number, so the Makefile can capture exactly that window with
+    /// `screencapture -l` (the real window, material and corners included, not a
+    /// render). Nothing is saved; the Makefile quits the app.
+    private func openPanelForScreenshot() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self else { return }
+            self.showPopover()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                guard let panel = self.panel else { return }
+                print("panel-window \(panel.windowNumber)")
+                fflush(stdout)
+            }
+        }
     }
 
     /// The panel's height comes from its content, so when the content changes

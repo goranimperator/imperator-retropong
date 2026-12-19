@@ -6,3 +6,4 @@ dist/
 *.app
 *.zip
 .claude/settings.local.json
+graphify-out/

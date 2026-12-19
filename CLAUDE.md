@@ -12,6 +12,8 @@ make install
 
 Builds release into `build/Imperator RetroPong.app`, codesigns, installs to
 `/Applications`, and launches. `make install` kills any running instance first.
+`make readme-screenshot` starts the built app with `--readme-screenshot`, which opens the
+panel and prints its window number, then captures that window to `Resources/Screenshot.png`.
 
 ```bash
 make run
@@ -128,6 +130,11 @@ make dist VERSION=x.y.z
 make release VERSION=x.y.z
 ```
 
+`check-version` and `release` come from `imperator.mk`, the release part every Imperator
+app shares, copied from the brandbook (`docs/drafts/templates/imperator.mk` in
+`imperator-apps-brandbook`); change it there, not here. A small fix can carry a fourth
+version component (`1.1.4.1`).
+
 `dist` is safe - it touches nothing in git or on the remote. `release` bumps
 `Info.plist`, commits, tags, pushes, and publishes a **GitHub** release with the
 zip attached. The remote is `goranimperator/imperator-retropong` on GitHub.
@@ -157,7 +164,7 @@ launches a second copy of the app with a second menu bar icon.
 - `AppDelegate.swift` - status bar icon, panel lifecycle, dark mode + accent color setup
 - `MenuBarPanel.swift` - the menu bar surface: borderless `NSPanel`, its corner, placement under the status item, click-outside and Escape dismissal
 - `StatusItemIcon.swift` - the menu bar glyph, one factory shared by the status item (18pt) and the panel header (16pt)
-- `PopoverContentView.swift` - SwiftUI layout (header/game/footer), all UI components (`HoverButton`, `LaunchAtLoginToggle`, `SkinSwatch`, `SoundButton`, `ResetButton`), and View extensions
+- `PopoverContentView.swift` - SwiftUI layout (header, controls row, game, UPDATES, footer), all UI components (`PressedButtonStyle`, `LaunchAtLoginToggle`, `SkinSwatch`, `SoundButton`, `ResetButton`), and View extensions
 - `GameScene.swift` - SpriteKit game logic (physics, AI paddle, scoring, CRT visual effects)
 - `GameConfig.swift` - `AppColors` enum, `Skin` enum (color themes), all game constants (field dimensions, physics categories, pixel font patterns)
 - `SoundManager.swift` - singleton, procedurally generates square-wave sounds via AVAudioEngine
@@ -186,17 +193,22 @@ This app follows the Imperator brand book (`~/Code/imperator/imperator-apps-bran
   are documented in `MenuBarPanel.swift`. Do not change them, and do not go
   back to `NSPopover`. The panel owns the click-outside monitor and the
   Escape monitor; `AppDelegate` keeps none of its own.
-- Panel header exception: reads `RetroPong`, not the full `Imperator RetroPong`.
-  Brandbook section 4 wants the app name at `.headline`, but the full name measures
-  131.8pt against the 94pt the then 280pt header left once the five skin swatches,
-  reset and sound controls are placed, so it truncated. Goran approved dropping the
-  brand prefix here on 2026-08-22. At 363pt the full name would fit, but the
-  decision stands until he reverses it. The full name still appears in `CFBundleName`,
-  `CFBundleDisplayName` and the process name.
+- SETTINGS row (RetroPong's own layout, not a brandbook rule; Goran, 2026-12-19): the
+  controls left the header for a band of their own under it. `SETTINGS` (11pt
+  .semibold, uppercase, .secondary) at the left, then the five skin swatches, which
+  share the remaining width at 14pt tall, then Reset and Sound at their own size,
+  with one 8pt gap between every part of the row. No hover on any of them; an unchosen skin stays at half opacity, which
+  marks the choice. The header holds the glyph and the name only (brandbook 9.1).
+- Panel header: reads the full `Imperator RetroPong` at `.headline`, as brandbook 9.1
+  asks. From 2026-08-22 it read `RetroPong` alone: the full name measured 131.8pt
+  against the 94pt the then 280pt header left once the five skin swatches, reset and
+  sound controls were placed, so it truncated, and Goran approved dropping the prefix.
+  On 2026-12-19 the controls moved to the SETTINGS row, the full name fit again, and
+  Goran approved the panel with it ("allt ser bra ut").
 - About panel exceptions (brandbook section 10):
   - The footer trigger reads `About`, not `About Imperator RetroPong`. The full
     label measures 132.0pt against the 106.5pt the footer leaves once
-    `Open at Login`, its toggle, the 12pt gap and `Quit` are placed, so it
+    `Open at Login`, its toggle, the gaps and `Quit` are placed, so it
     overflowed by 25.5pt at the old 280pt width. At 363pt there is room, but the
     label stays `About` until Goran says otherwise.
   - The panel uses the **standard macOS window background**. It sets
