@@ -101,10 +101,10 @@ struct AboutView: View {
     }
 
     /// Brandbook 10.4: the end year is stamped at launch, because a plist
-    /// cannot hold a value that moves. The licence is named because this repo
-    /// ships under MIT, not "all rights reserved".
+    /// cannot hold a value that moves. The same line as in every Imperator app;
+    /// the licence is named in Info.plist and in LICENSE.
     static func copyrightText(year: Int = Calendar(identifier: .gregorian).component(.year, from: Date())) -> String {
-        "© 1986-\(year) Goran Imperator · MIT License"
+        "© 1986-\(year) Goran Imperator"
     }
 
     static let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Imperator RetroPong"

@@ -229,8 +229,8 @@ This app follows the Imperator brand book (`~/Code/imperator/imperator-apps-bran
     matching widget-clock over the contrast fix on 2026-09-19, so do not
     "correct" them back without asking; raising them means changing the
     brandbook for every app, not this one on its own.
-  - The copyright reads `MIT License`, not brandbook 10.4's
-    `All rights reserved` -- this repo ships under MIT, see `LICENSE`.
+  - The About line is `© 1986-<year> Goran Imperator` and `NSHumanReadableCopyright` is
+    `Copyright © 2026 Goran Imperator. MIT License.`, the same in every app (brandbook 10.4).
 - Toggle: `.switch`, `scaleEffect(0.55)`, `tint(AppColors.brand)`, and **no**
   `.frame`. The switch is 54x24pt on macOS 27, so a hardcoded frame only adds
   invisible padding while reading as a size guarantee it does not give. The
