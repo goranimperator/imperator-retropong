@@ -115,7 +115,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Activate first. Ordering a window front while the app is still
         // inactive leaves the activation to undo it.
         LaunchAtLogin.shared.refresh()
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
         panel.show(from: button)
         panel.makeKey()
         // The button un-highlights on mouse-up. One turn later it stays pressed
