@@ -8,7 +8,11 @@ import AppKit
 enum StatusItemIcon {
     /// Brandbook 8.1: 18 x 18pt, template, in a `.squareLength` status item.
     /// The header uses the same glyph at 16pt.
-    static func make(size: CGFloat = 18) -> NSImage {
+    ///
+    /// Nonisolated, so the drawing handler is too. AppKit calls it on whatever
+    /// thread draws the image (NSImage.h), and in Swift 6 mode a main actor
+    /// closure traps when it runs off the main thread. It touches only `unit`.
+    nonisolated static func make(size: CGFloat = 18) -> NSImage {
         // The original was drawn against an 18pt box, so the numbers below are
         // that geometry expressed in units of it.
         let unit = size / 18

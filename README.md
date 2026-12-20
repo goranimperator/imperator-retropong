@@ -51,8 +51,9 @@ and no `NSUsage` keys.
 
 Click the menu bar icon to open the panel, then click the court to start.
 Closing the panel ends the match, so the next open starts a fresh board at 0-0,
-and nothing is simulated while it is closed. Escape closes it, and so does a
-click anywhere outside.
+and nothing is simulated while it is closed. A second click on the icon closes
+it, and so do Escape, a click anywhere outside, and switching to another app,
+for example with Cmd-Tab.
 
 **Move the mouse** left and right over the court to drive the bottom paddle. The
 AI plays the top one. First to five points wins.
@@ -82,8 +83,8 @@ The **UPDATES** section sits above the footer, collapsed:
 | Download | Appears when a newer release is out and opens its release page |
 
 **Updates.** Once a day the app asks GitHub whether a newer release is out. When
-one is, the UPDATES title turns red, the section opens by itself, and macOS shows
-one notification for that version. **Download** and the notification both open the
+one is, the UPDATES section opens by itself and macOS shows one notification for
+that version. **Download** and the notification both open the
 release page; nothing installs by itself. The line under the switch shows the
 last result. A downloaded update meets Gatekeeper exactly like the first install, so click
 **Done** on the warning and run the `xattr` command from Install again.
@@ -191,9 +192,9 @@ mouse input is captured with a local event monitor and forwarded to the scene.
 The surface under the menu bar is a borderless `NSPanel` the app draws itself,
 not an `NSPopover`. macOS 27 draws its own menu bar panels as plain rounded
 rectangles with no arrow and no open or close animation, and `NSPopover` draws
-neither that shape nor that corner and exposes no radius to set. The measured
-numbers behind that, and the reason the constant is not the number it draws, are
-in `MenuBarPanel.swift`.
+neither that shape nor that corner and exposes no radius to set. The panel uses
+the corner macOS 27.3 draws on its own menu bar panels: 16.75pt, continuous.
+`MenuBarPanel.swift` is the same class in every Imperator menu bar app.
 
 Because SwiftPM does not compile asset catalogs, the menu bar glyph is drawn in
 code rather than shipped as an image. `StatusItemIcon.make(size:)` is the one

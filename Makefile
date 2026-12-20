@@ -24,7 +24,7 @@ CODESIGN_IDENTITY ?= Imperator Dev
 
 # The GitHub release notes. check-version, release and the build numbers come
 # from imperator.mk, the release part every Imperator app shares (brandbook).
-RELEASE_NOTES = Pong in the macOS menu bar, with CRT scanlines, five colour skins and Atari-style square-wave sound. The app checks GitHub once a day for a newer release and shows it in the panel; updating is still by hand. Requires macOS 27.3. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch, and the first launch of every downloaded update: click Done on the warning, then run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`.
+RELEASE_NOTES = Pong in the macOS menu bar, with CRT scanlines, five colour skins and Atari-style square-wave sound. The menu bar panel now behaves like the one in every other Imperator app: it opens and closes with no animation, closes when another app comes to the front, and a click on the menu bar icon opens or closes it. The copyright line in the About panel is easier to read. The app checks GitHub once a day for a newer release and shows it in the panel; updating is still by hand. Requires macOS 27.3. Signed with a self-signed certificate and not notarized, so Gatekeeper blocks the first launch, and the first launch of every downloaded update: click Done on the warning, then run \`xattr -dr com.apple.quarantine \"/Applications/$(APP_NAME).app\"\`.
 
 .PHONY: all build clean run install dist readme-screenshot
 

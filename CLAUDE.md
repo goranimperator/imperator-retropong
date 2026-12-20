@@ -40,7 +40,7 @@ the standard window background rather than a painted colour. Prints
 `ABOUT_PANEL_OK`.
 
 `--update-check` runs the update checker's shipped version comparison against
-six cases, plus a control showing a string comparison would get `1.0.10` vs
+nine cases, plus a control showing a string comparison would get `1.0.10` vs
 `1.0.9` wrong. Prints `UPDATE_COMPARE_OK`. Neither check opens a window or
 touches the network.
 
@@ -61,7 +61,8 @@ what it sends. Ported from imperator-dockfolders per
 - An hourly tick checks once 24 hours have passed since the last *successful*
   check (`lastUpdateCheck`), so a failure retries within the hour.
 - A newer release shows in the UPDATES section (the section stays neutral grey and
-  the section opens itself once per launch, so a user who denied notifications
+  opens itself each time the panel opens while an update is known, since the
+  panel and its views are rebuilt on every open; a user who denied notifications
   still sees it), and as one
   notification per version (`notifiedUpdateVersion`). The notification
   permission is asked only when there is an update, never at launch. Both open
@@ -93,9 +94,21 @@ bar.
 ## Toolchain and SDK stamp
 
 Xcode 27, Swift 6.4, macOS 27 SDK. `Package.swift` is on
-`swift-tools-version: 6.4` with `swiftSettings: [.swiftLanguageMode(.v5)]` on the
-target, because 6.4 turns on Swift 6 language mode and this code is not strict
-concurrency clean yet.
+`swift-tools-version: 6.4` in Swift 6 language mode, with the Xcode 27 template
+settings on the target: `.swiftLanguageMode(.v6)`,
+`.defaultIsolation(MainActor.self)`, and the upcoming features
+`NonisolatedNonsendingByDefault`, `InferIsolatedConformances` and
+`MemberImportVisibility`. Everything is `@MainActor` unless it says otherwise,
+and Swift 6 checks that at run time: a main actor function or closure that runs
+off the main thread traps.
+
+SpriteKit calls the scene on the main thread (`update`, `didSimulatePhysics`,
+`didBegin` and the `SKAction.run` blocks, measured on macOS 27.3 with the
+default `isAsynchronous`), so `GameScene` and `SoundManager` stay main actor
+code. What runs elsewhere says so: `StatusItemIcon.make` is `nonisolated`
+because AppKit calls an image's drawing handler on whatever thread draws the
+image, `LaunchAtLogin.readStatus()` is `@concurrent`, and the notification
+delegate methods are `nonisolated`.
 
 `platforms` is `.macOS("27.3")` and `LSMinimumSystemVersion` is 27.3, as for every
 Imperator app (decided by Goran on 2026-12-19).
@@ -185,11 +198,16 @@ This app follows the Imperator brand book (`~/Code/imperator/imperator-apps-bran
 - The menu bar surface is a `MenuBarPanel`, not an `NSPopover`. Brandbook 23
   step 5 asks for `NSPopover` with `.transient` and a global mouse-down
   monitor; macOS 27 does not draw its own menu bar panels that way, and
-  `NSPopover` exposes no radius to correct it with. The corner constant, the
-  reason it is higher than the radius it draws, and the captures behind both
-  are documented in `MenuBarPanel.swift`. Do not change them, and do not go
-  back to `NSPopover`. The panel owns the click-outside monitor and the
-  Escape monitor; `AppDelegate` keeps none of its own.
+  `NSPopover` exposes no radius to correct it with. The corner constant (16.75pt,
+  continuous) and the captures behind it are in brandbook 6.1 and 13. Do not
+  change it here, and do not go back to `NSPopover`. `MenuBarPanel.swift` is
+  brandbook 6.1's class, byte for byte, as in every other menu bar app
+  (2026-12-20): change it in the book and copy it here. The panel
+  owns the click-outside, Escape and resign handling; `AppDelegate` keeps none of its own,
+  and its toggle is the item's action alone (the old half-second close-then-click guard went
+  with the book's class, which never closes on its own item's click). A new panel and scene
+  are built on every open, because an `SKView` does not restart in a window that was ordered
+  out.
 - SETTINGS row (RetroPong's own layout, not a brandbook rule; Goran, 2026-12-19): the
   controls left the header for a band of their own under it. `SETTINGS` (11pt
   .semibold, uppercase, .secondary) at the left, then the five skin swatches, which
@@ -221,14 +239,11 @@ This app follows the Imperator brand book (`~/Code/imperator/imperator-apps-bran
     its app deactivates, and an `.accessory` app deactivates the moment
     anything else is clicked, so at the default the About panel vanishes behind
     the first click outside it instead of staying up until it is closed.
-  - Colours follow section 10.3 and imperator-widget-clock exactly:
-    `.secondary` for the version, `.tertiary` for the copyright, brand red for
-    the website link. Measured against the standard dark window background
-    (`#1E1E1E`): headline 16.7:1, version 5.9:1, copyright 2.28:1, link 2.09:1.
-    The last two are below the 4.5:1 WCAG AA wants for normal text. Goran chose
-    matching widget-clock over the contrast fix on 2026-09-19, so do not
-    "correct" them back without asking; raising them means changing the
-    brandbook for every app, not this one on its own.
+  - Colours follow section 10.3: `.secondary` for the version, the copyright
+    and the website link, which is never brand red and never underlined. Small
+    text is never `.tertiary` (brandbook 3). Measured against the standard dark
+    window background (`#1E1E1E`): headline 16.7:1, version 5.9:1; the copyright
+    and the link use the version line's style.
   - The About line is `© 1986-<year> Goran Imperator` and `NSHumanReadableCopyright` is
     `Copyright © 2026 Goran Imperator. MIT License.`, the same in every app (brandbook 10.4).
 - Toggle: `.switch`, `scaleEffect(0.55)`, `tint(AppColors.brand)`, and **no**

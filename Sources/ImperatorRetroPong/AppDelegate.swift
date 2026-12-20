@@ -59,25 +59,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         button.action = #selector(togglePopover)
     }
 
-    /// When the panel last went down while the pointer was over the menu bar
-    /// button. A click on the button can take the panel down before the button's
-    /// own action runs (the app deactivating, a monitor), and the action then
-    /// found no panel and opened it again: the panel closed and came straight
-    /// back. That click was the toggle's close, so it must not open anything.
-    private var lastCloseOverButton: Date?
-    private static let closeThenClickWindow: TimeInterval = 0.5
-
     @objc private func togglePopover() {
-        if panel?.isShown == true {
-            closePopover()
-            // This close is the toggle itself, not a click that beat it.
-            lastCloseOverButton = nil
-        } else if let closed = lastCloseOverButton,
-                  Date().timeIntervalSince(closed) < Self.closeThenClickWindow {
-            lastCloseOverButton = nil
-        } else {
-            showPopover()
-        }
+        // The panel never closes on its own item's click (brandbook 6.1), so the
+        // item's action is the whole toggle.
+        if panel?.isShown == true { closePopover() } else { showPopover() }
     }
 
     /// Builds the scene, the content and the window from scratch on every open.
@@ -132,12 +117,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// Drops the window and the scene once the panel is down, so the next open
     /// builds both again rather than reusing a view that will not draw.
     private func releasePanel() {
-        if let window = statusItem.button?.window,
-           window.frame.contains(NSEvent.mouseLocation) {
-            lastCloseOverButton = Date()
-        } else {
-            lastCloseOverButton = nil
-        }
         gameScene?.isPaused = true
         SoundManager.shared.stop()
         statusItem.button?.highlight(false)
