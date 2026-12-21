@@ -5,6 +5,10 @@ import AppKit
 /// One factory, because the status item and the popover header draw the same
 /// mark at different sizes. Drawn rather than shipped as an asset: SwiftPM does
 /// not compile asset catalogues.
+///
+/// Drawn rather than an SF Symbol: this is the app's own mark, in the menu bar and the
+/// panel header, and it has to read as this app at a glance (brandbook 8.1). The nearest
+/// symbol, `gamecontroller`, would make it look like FreeGames or any game (D-88, Goran 2026-12-21).
 enum StatusItemIcon {
     /// Brandbook 8.1: 18 x 18pt, template, in a `.squareLength` status item.
     /// The header uses the same glyph at 16pt.
